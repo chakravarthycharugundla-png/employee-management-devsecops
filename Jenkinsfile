@@ -1,4 +1,5 @@
 
+
 pipeline {
     agent any
 
@@ -24,7 +25,12 @@ pipeline {
 
         stage('Semgrep SAST Scan') {
             steps {
-                sh '/usr/local/bin/semgrep scan --config p/owasp-top-ten'
+                sh '''
+                    /usr/local/bin/semgrep scan \
+                    --config p/owasp-top-ten \
+                    --text \
+                    --output semgrep-report.txt
+                '''
             }
         }
 
@@ -88,6 +94,11 @@ pipeline {
     }
 
     post {
+        always {
+            archiveArtifacts artifacts: 'semgrep-report.txt',
+                             allowEmptyArchive: true
+        }
+
         success {
             echo 'DevSecOps Pipeline completed successfully!'
         }
