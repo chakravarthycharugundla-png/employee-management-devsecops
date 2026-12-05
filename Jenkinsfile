@@ -65,4 +65,4 @@ pipeline {
         }
     }
 }
-
+:%s/\\${scannerHome}/${scannerHome}/g
