@@ -53,7 +53,7 @@ pipeline {
 
                     withSonarQubeEnv('SonarQube') {
                         sh """
-                            "\${scannerHome}/bin/sonar-scanner" \
+                            "${scannerHome}/bin/sonar-scanner" \
                             -Dsonar.projectKey=employee-management \
                             -Dsonar.projectName=employee-management \
                             -Dsonar.sources=backend/src,frontend/src \
@@ -65,4 +65,4 @@ pipeline {
         }
     }
 }
-:%s/\\${scannerHome}/${scannerHome}/g
+
