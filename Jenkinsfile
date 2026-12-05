@@ -8,6 +8,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 git branch: 'main',
@@ -21,12 +22,19 @@ pipeline {
             }
         }
 
+        stage('Semgrep SAST Scan') {
+            steps {
+                sh '/usr/local/bin/semgrep scan --config p/owasp-top-ten'
+            }
+        }
+
         stage('Verify Tools') {
             steps {
                 sh 'java -version'
                 sh 'git --version'
                 sh 'node -v'
                 sh 'npm -v'
+                sh '/usr/local/bin/semgrep --version'
             }
         }
 
@@ -69,12 +77,23 @@ pipeline {
                 timeout(time: 5, unit: 'MINUTES') {
                     script {
                         def qualityGate = waitForQualityGate()
+
                         if (qualityGate.status != 'OK') {
                             error "SonarQube Quality Gate failed: ${qualityGate.status}"
                         }
                     }
                 }
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'DevSecOps Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'DevSecOps Pipeline failed. Check the console output.'
         }
     }
 }
