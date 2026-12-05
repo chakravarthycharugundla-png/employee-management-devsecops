@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -6,6 +7,12 @@ pipeline {
             steps {
                 git branch: 'main',
                     url: 'https://github.com/chakravarthycharugundla-png/employee-management-devsecops.git'
+            }
+        }
+
+        stage('GitLeaks Secret Scan') {
+            steps {
+                sh 'gitleaks detect --source . --no-git --verbose'
             }
         }
 
@@ -35,3 +42,4 @@ pipeline {
         }
     }
 }
+
