@@ -34,6 +34,23 @@ pipeline {
             }
         }
 
+        stage('Semgrep Report') {
+            steps {
+                sh '''
+                    echo "========== SEMGREP SECURITY REPORT =========="
+                    if [ -f semgrep-report.txt ]; then
+                        cat semgrep-report.txt
+                    else
+                        echo "Semgrep report not found!"
+                        exit 1
+                    fi
+                '''
+
+                archiveArtifacts artifacts: 'semgrep-report.txt',
+                                 fingerprint: true
+            }
+        }
+
         stage('Verify Tools') {
             steps {
                 sh 'java -version'
@@ -94,11 +111,6 @@ pipeline {
     }
 
     post {
-        always {
-            archiveArtifacts artifacts: 'semgrep-report.txt',
-                             allowEmptyArchive: true
-        }
-
         success {
             echo 'DevSecOps Pipeline completed successfully!'
         }
