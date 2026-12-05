@@ -1,13 +1,10 @@
+
 pipeline {
     agent any
 
     tools {
         jdk 'jdk21'
         nodejs 'node24'
-    }
-
-    environment {
-        SONAR_PROJECT_KEY = 'employee-management'
     }
 
     stages {
@@ -53,9 +50,10 @@ pipeline {
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
+
                     withSonarQubeEnv('SonarQube') {
                         sh """
-                            \${scannerHome}/bin/sonar-scanner \
+                            "\${scannerHome}/bin/sonar-scanner" \
                             -Dsonar.projectKey=employee-management \
                             -Dsonar.projectName=employee-management \
                             -Dsonar.sources=backend/src,frontend/src \
@@ -67,3 +65,4 @@ pipeline {
         }
     }
 }
+
