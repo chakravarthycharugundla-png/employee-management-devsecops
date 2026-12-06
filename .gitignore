@@ -17,3 +17,10 @@ gitleaks-report.json
 semgrep-report.txt
 semgrep-report.json
 snyk-*-report.json
+
+# Docker and Trivy project backups/reports
+Jenkinsfile.trivy-backup
+frontend/src/App.jsx.backup
+trivy-*-report.json
+ai-remediation-report.md
+ai-prompt.txt
