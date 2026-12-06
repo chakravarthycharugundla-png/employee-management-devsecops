@@ -20,6 +20,12 @@ ENV DB_PATH=/app/data/employees.db
 
 WORKDIR /app
 
+# Remove npm and npx from production image.
+# Runtime only requires Node.js.
+RUN rm -rf /usr/local/lib/node_modules/npm \
+    /usr/local/bin/npm \
+    /usr/local/bin/npx
+
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/package*.json ./
