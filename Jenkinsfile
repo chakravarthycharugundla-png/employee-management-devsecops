@@ -10,6 +10,32 @@ pipeline {
             }
         }
 
+        stage('Frontend Docker Build') {
+            steps {
+                sh '''
+                    echo "Building updated frontend image..."
+
+                    docker build \
+                        -t employee-frontend:latest \
+                        "$WORKSPACE/frontend"
+                '''
+            }
+        }
+
+        stage('Frontend Deploy') {
+            steps {
+                sh '''
+                    echo "Deploying updated frontend..."
+
+                    docker compose \
+                        -f /root/employee-management-devsecops/docker-compose.yml \
+                        up -d --no-build frontend
+
+                    echo "Frontend deployment completed."
+                '''
+            }
+        }
+
         stage('Application Health Check') {
             steps {
                 sh '''
@@ -59,11 +85,11 @@ pipeline {
         }
 
         success {
-            echo 'OWASP ZAP DAST Scan PASSED!'
+            echo 'Frontend Deployment and OWASP ZAP Scan PASSED!'
         }
 
         failure {
-            echo 'OWASP ZAP DAST Scan FAILED. Check the ZAP report.'
+            echo 'Pipeline FAILED. Check Console Output.'
         }
     }
 }
