@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -5,6 +6,29 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+            }
+        }
+
+        stage('Checkov Terraform Security Scan') {
+            steps {
+                sh '''
+                    echo "Starting Checkov Terraform security scan..."
+
+                    CHECKOV=/opt/checkov-venv/bin/checkov
+
+                    $CHECKOV -d terraform \
+                        --framework terraform \
+                        -o json \
+                        > checkov-report.json || STATUS=$?
+
+                    if [ "${STATUS:-0}" -gt 1 ]; then
+                        echo "Checkov execution error"
+                        exit "$STATUS"
+                    fi
+
+                    echo "Checkov Terraform scan completed."
+                    echo "Report generated: checkov-report.json"
+                '''
             }
         }
 
@@ -170,6 +194,8 @@ Rules:
 - For Trivy, report image name, package, installed version,
   fixed version if available, vulnerability ID and severity.
 - Do not recommend upgrades without considering compatibility.
+- For Checkov, report check ID, Terraform resource,
+  failed check description and remediation.
 
 Output Markdown with:
 # Executive Summary
@@ -179,6 +205,7 @@ Output Markdown with:
 # Recommended Remediation
 # Corrected Code Examples
 # Container Image Vulnerabilities
+# Terraform Security Findings
 # Validation and Retesting
 # Remaining Risks
 
@@ -186,6 +213,9 @@ PROMPT
 
                         {
                             cat ai-prompt.txt
+
+                            echo "\\n========== CHECKOV TERRAFORM =========="
+                            cat checkov-report.json
 
                             echo "\\n========== GITLEAKS =========="
                             cat gitleaks-report.json
@@ -257,6 +287,7 @@ PROMPT
             steps {
                 archiveArtifacts(
                     artifacts: '''
+                        checkov-report.json,
                         gitleaks-report.json,
                         semgrep-report.json,
                         semgrep-report.txt,
@@ -275,7 +306,7 @@ PROMPT
 
     post {
         success {
-            echo 'DevSecOps Pipeline with Docker, Trivy and AI Security Analysis completed successfully!'
+            echo 'DevSecOps Pipeline with Checkov, Docker, Trivy and AI Security Analysis completed successfully!'
         }
 
         failure {
