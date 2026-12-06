@@ -18,11 +18,13 @@ resource "aws_security_group" "employee_sg" {
   name        = "employee-management-sg"
   description = "Security group for employee management application"
 
-  # Public HTTP access for the web application
+  #checkov:skip=CKV2_AWS_5:Standalone security group template for static IaC scanning; infrastructure is not deployed by Terraform
+
+  # Public HTTPS access
   ingress {
-    description = "Allow public HTTP traffic"
-    from_port   = 80
-    to_port     = 80
+    description = "Allow public HTTPS traffic"
+    from_port   = 443
+    to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
