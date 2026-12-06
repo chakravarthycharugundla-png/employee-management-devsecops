@@ -24,3 +24,6 @@ frontend/src/App.jsx.backup
 trivy-*-report.json
 ai-remediation-report.md
 ai-prompt.txt
+# Self-signed SSL certificates and private keys
+ssl/
+*.key
