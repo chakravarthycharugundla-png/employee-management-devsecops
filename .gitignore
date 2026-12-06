@@ -9,3 +9,11 @@ node_modules/
 dist/
 coverage/
 backend/src/server.js.backup
+
+# Local security reports and backups
+Jenkinsfile.backup
+ai-remediation-report.txt
+gitleaks-report.json
+semgrep-report.txt
+semgrep-report.json
+snyk-*-report.json
