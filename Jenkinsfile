@@ -1,6 +1,4 @@
 
-
-
 pipeline {
     agent any
 
@@ -133,6 +131,7 @@ PROMPT
                 sh '/usr/local/bin/semgrep --version'
                 sh 'gitleaks version'
                 sh 'ollama --version'
+                sh 'snyk --version'
             }
         }
 
@@ -148,6 +147,67 @@ PROMPT
             steps {
                 dir('frontend') {
                     sh 'npm install'
+                }
+            }
+        }
+
+        stage('Snyk SCA Security Scan') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')
+                ]) {
+                    script {
+                        def backendStatus = sh(
+                            script: '''
+                                cd backend
+                                snyk test \
+                                    --json-file-output=../snyk-backend-report.json
+                            ''',
+                            returnStatus: true
+                        )
+
+                        if (backendStatus > 1) {
+                            error "Snyk backend scan failed with exit code: ${backendStatus}"
+                        }
+
+                        if (backendStatus == 1) {
+                            echo 'Snyk: Backend vulnerabilities detected. Review report.'
+                        } else {
+                            echo 'Snyk: Backend has no known vulnerable dependency paths.'
+                        }
+
+                        def frontendStatus = sh(
+                            script: '''
+                                cd frontend
+                                snyk test \
+                                    --json-file-output=../snyk-frontend-report.json
+                            ''',
+                            returnStatus: true
+                        )
+
+                        if (frontendStatus > 1) {
+                            error "Snyk frontend scan failed with exit code: ${frontendStatus}"
+                        }
+
+                        if (frontendStatus == 1) {
+                            echo 'Snyk: Frontend vulnerabilities detected. Review report.'
+                        } else {
+                            echo 'Snyk: Frontend has no known vulnerable dependency paths.'
+                        }
+
+                        if (backendStatus == 1 || frontendStatus == 1) {
+                            error 'Snyk found vulnerabilities. Review SCA reports.'
+                        }
+                    }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'snyk-backend-report.json,snyk-frontend-report.json',
+                        allowEmptyArchive: true,
+                        fingerprint: true
+                    )
                 }
             }
         }
@@ -187,7 +247,7 @@ PROMPT
 
     post {
         success {
-            echo 'DevSecOps Pipeline with AI Security Analysis completed successfully!'
+            echo 'DevSecOps Pipeline with AI Security Analysis and Snyk SCA completed successfully!'
         }
 
         failure {
