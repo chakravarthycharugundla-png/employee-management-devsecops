@@ -49,6 +49,48 @@ pipeline {
             }
         }
 
+        stage('SonarQube Code Quality Analysis') {
+            steps {
+                withEnv(["AWS_REGION=ap-south-1"]) {
+                    sh '''
+                        set +x
+                        set -e
+
+                        echo "Retrieving SonarQube token from AWS Secrets Manager..."
+
+                        export SONAR_TOKEN="$(aws secretsmanager get-secret-value \
+                            --secret-id employee-management/sonarqube-jenkins-token \
+                            --region "$AWS_REGION" \
+                            --query SecretString \
+                            --output text)"
+
+                        if [ -z "$SONAR_TOKEN" ]; then
+                            echo "SonarQube token retrieval failed."
+                            exit 1
+                        fi
+
+                        echo "SonarQube token retrieved successfully."
+
+                        docker run --rm \
+                            --network host \
+                            -e SONAR_HOST_URL=http://localhost:9000 \
+                            -e SONAR_TOKEN \
+                            -v "$WORKSPACE:/usr/src" \
+                            -w /usr/src \
+                            sonarsource/sonar-scanner-cli:latest \
+                            -Dsonar.projectKey=employee-management \
+                            -Dsonar.projectName=employee-management \
+                            -Dsonar.sources=backend/src,frontend/src \
+                            -Dsonar.exclusions=**/node_modules/**,**/dist/**
+
+                        unset SONAR_TOKEN
+
+                        echo "SonarQube analysis completed."
+                    '''
+                }
+            }
+        }
+
         stage('Snyk Dependency Security Scan') {
             steps {
                 withEnv(["AWS_REGION=ap-south-1"]) {
@@ -125,7 +167,7 @@ pipeline {
         }
 
         success {
-            echo 'Frontend Deployment, Snyk and OWASP ZAP Scans PASSED!'
+            echo 'Frontend Deployment, SonarQube, Snyk and OWASP ZAP Scans PASSED!'
         }
 
         failure {
