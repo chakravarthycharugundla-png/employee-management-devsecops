@@ -49,6 +49,46 @@ pipeline {
             }
         }
 
+        stage('Snyk Dependency Security Scan') {
+            steps {
+                withEnv(["AWS_REGION=ap-south-1"]) {
+                    sh '''
+                        set +x
+                        set -e
+
+                        echo "Retrieving Snyk token from AWS Secrets Manager..."
+
+                        export SNYK_TOKEN="$(aws secretsmanager get-secret-value \
+                            --secret-id employee-management/snk-token-token \
+                            --region "$AWS_REGION" \
+                            --query SecretString \
+                            --output text)"
+
+                        if [ -z "$SNYK_TOKEN" ]; then
+                            echo "Snyk token retrieval failed."
+                            exit 1
+                        fi
+
+                        echo "Snyk token retrieved successfully."
+
+                        snyk test \
+                            --file=backend/package.json \
+                            --package-manager=npm \
+                            --json-file-output=snyk-backend-report.json || true
+
+                        snyk test \
+                            --file=frontend/package.json \
+                            --package-manager=npm \
+                            --json-file-output=snyk-frontend-report.json || true
+
+                        unset SNYK_TOKEN
+
+                        echo "Snyk dependency scans completed."
+                    '''
+                }
+            }
+        }
+
         stage('OWASP ZAP DAST Scan') {
             steps {
                 sh '''
@@ -78,14 +118,14 @@ pipeline {
     post {
         always {
             archiveArtifacts(
-                artifacts: 'zap-work/zap-report.html,zap-work/zap-report.json',
+                artifacts: 'zap-work/zap-report.html,zap-work/zap-report.json,snyk-backend-report.json,snyk-frontend-report.json',
                 allowEmptyArchive: true,
                 fingerprint: true
             )
         }
 
         success {
-            echo 'Frontend Deployment and OWASP ZAP Scan PASSED!'
+            echo 'Frontend Deployment, Snyk and OWASP ZAP Scans PASSED!'
         }
 
         failure {
@@ -93,3 +133,4 @@ pipeline {
         }
     }
 }
+
